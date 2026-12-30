@@ -1,5 +1,13 @@
 # @magpie-community/page-chat
 
+> **English translation fork.** This is [Magiczerowxy/magpie-chat](https://github.com/Magiczerowxy/magpie-chat) (0.1.22) with every user-facing string translated into English — UI labels, tooltips, statuses, toasts, and the error messages the service and MCP layer send to the page. Code comments remain in Chinese, and no logic was changed. Install with:
+>
+> ```sh
+> magpie plugin add github:S2P2/magpie-chat
+> ```
+>
+> Remove the npm/original one first if installed (`magpie plugin rm @magpie-community/page-chat`) — both register the same Chat page on port 3477.
+
 A chat page in [magpie](https://usemagpie.ai)'s window. Talk to magpie's own models with your MCP servers, instructions and skills, with images and LaTeX, without starting an agent.
 
 Made by **Magic_zero** ([Magiczerowxy](https://github.com/Magiczerowxy)), from [Magiczerowxy/magpie-chat](https://github.com/Magiczerowxy/magpie-chat) (0.1.21). This package is that code, with the changes listed under [Changes from the original](#changes-from-the-original).
