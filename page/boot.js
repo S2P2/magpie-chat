@@ -69,12 +69,12 @@
     setTimeout(function () {
       var said = document.getElementById("said");
       if (!said) return;
-      said.textContent = "本地对话服务没有在运行（127.0.0.1:" + p + "）";
+      said.textContent = "The local chat service is not running (127.0.0.1:" + p + ")";
       if (document.getElementById("boot-retry")) return;
       var btn = document.createElement("button");
       btn.id = "boot-retry";
       btn.type = "button";
-      btn.textContent = "重试";
+      btn.textContent = "Retry";
       btn.style.cssText = "margin-left:10px;padding:2px 12px;font:inherit;cursor:pointer;";
       btn.addEventListener("click", function () { location.reload(); });
       said.parentNode.appendChild(btn);
@@ -117,14 +117,14 @@ function showRemote(port, target) {
     said.appendChild(el);
     return el;
   };
-  p("对话页的服务只在运行 magpie 的那台机器上监听 127.0.0.1:" + port + "，从这台电脑的浏览器连不到它。");
-  p("在这台电脑上开一个 SSH 端口转发，然后点「继续」：");
-  const code = p("ssh -N -L " + port + ":127.0.0.1:" + port + " <用户名>@" + host);
+  p("The chat service only listens on 127.0.0.1:" + port + " on the machine running magpie, so this computer's browser cannot reach it.");
+  p("Set up an SSH port forward on this computer, then click Continue:");
+  const code = p("ssh -N -L " + port + ":127.0.0.1:" + port + " <user>@" + host);
   code.style.fontFamily = "ui-monospace, Menlo, Consolas, monospace";
   code.style.userSelect = "all";
   const go = document.createElement("button");
   go.type = "button";
-  go.textContent = "继续";
+  go.textContent = "Continue";
   go.addEventListener("click", () => location.replace(target));
   said.appendChild(go);
 }

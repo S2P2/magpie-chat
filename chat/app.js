@@ -137,9 +137,9 @@ function fmtNum(n) {
 function relTime(ts) {
   if (!ts) return "";
   var diff = Date.now() - ts;
-  if (diff < 60000) return "刚刚";
-  if (diff < 3600000) return Math.floor(diff / 60000) + " 分钟前";
-  if (diff < 86400000) return Math.floor(diff / 3600000) + " 小时前";
+  if (diff < 60000) return "just now";
+  if (diff < 3600000) return Math.floor(diff / 60000) + " min ago";
+  if (diff < 86400000) return Math.floor(diff / 3600000) + " hr ago";
   var d = new Date(ts);
   return String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
@@ -187,7 +187,7 @@ function remoteImgLink(raw, alt) {
     href: url,
     target: "_blank",
     rel: "noreferrer noopener",
-    text: "图片：" + (alt || url) + "（点击打开）",
+    text: "Image: " + (alt || url) + " (click to open)",
   });
 }
 
@@ -235,7 +235,7 @@ function inlineInto(parent, text) {
           img.addEventListener("error", function () {
             // 加载不出来就换成一行可点的链接，别在正文里留个破图标
             var fail = el("span", { class: "md-img-fail" },
-              el("span", { text: "图片加载失败：" }),
+              el("span", { text: "Failed to load image: " }),
               el("a", { href: safeHref(src2), target: "_blank", rel: "noreferrer noopener", text: src2 })
             );
             if (img.parentNode) img.parentNode.replaceChild(fail, img);
@@ -404,12 +404,12 @@ function renderMarkdown(container, source) {
         i++;
       }
       var pre = el("pre", { class: "collapsible" });
-      var lang = (fence[2] || "").trim() || "代码";
+      var lang = (fence[2] || "").trim() || "Code";
       var head = el("div", { class: "code-head" },
         el("span", { class: "caret", text: "\u25BE" }),
         el("span", { text: lang }),
         el("span", { class: "grow" }),
-        el("span", { text: buf.length + " 行" })
+        el("span", { text: buf.length + " lines" })
       );
       pre.appendChild(head);
       pre.appendChild(el("code", { text: buf.join("\n") }));
@@ -574,12 +574,12 @@ var state = {
   conversations: [],
   messages: [],
   convId: null,
-  // 点了"新对话"但还没发消息时，左侧先挂一条草稿；发出第一条就变成真对话，
+  // 点了"New chat"但还没发消息时，左侧先挂一条草稿；发出第一条就变成真对话，
   // 空着切走就直接丢掉，不在列表里留空壳。
   draft: null,
   // 流式输出时是否跟着往下滚。用户手动往上滑就变 false，滑回底部再变 true。
   follow: true,
-  title: "新对话",
+  title: "New chat",
   busy: false,
   stopped: false,
   abort: null,
@@ -687,10 +687,10 @@ function streamChat(payload, onEvent, signal) {
         var parsed = null;
         try { parsed = JSON.parse(text); msg = parsed.error || msg; } catch (e) { /* 原样 */ }
         reloadForToken(res, parsed);
-        throw new Error("请求失败：" + (msg || res.status));
+        throw new Error("Request failed: " + (msg || res.status));
       });
     }
-    if (!res.body) throw new Error("浏览器不支持流式读取");
+    if (!res.body) throw new Error("This browser does not support streaming reads");
     var reader = res.body.getReader();
     var decoder = new TextDecoder("utf-8");
     var buffer = "";
@@ -735,7 +735,7 @@ function currentModel() {
 }
 
 function modelLabel(m) {
-  if (!m) return "未选择模型";
+  if (!m) return "No model selected";
   return m.name || m.id;
 }
 
@@ -751,7 +751,7 @@ function flushSettings() {
   return api("api/settings", { method: "POST", body: state.settings }).then(function (saved) {
     state.settings = Object.assign({}, state.settings, saved || {});
   }).catch(function (err) {
-    toast("设置保存失败：" + err.message, true);
+    toast("Failed to save settings: " + err.message, true);
   });
 }
 
@@ -781,7 +781,7 @@ function applySettings(raw) {
 
 function renderPills() {
   var model = currentModel();
-  // 选了模型并且能在列表里找到，才算"已选"；否则按钮显示"选择模型"
+  // 选了模型并且能在列表里找到，才算"已选"；否则按钮显示"Choose model"
   var hasModel = Boolean(state.settings.model && model);
   var ico = $("#modelIco");
   while (ico.firstChild) ico.removeChild(ico.firstChild);
@@ -792,12 +792,12 @@ function renderPills() {
   } else {
     ico.hidden = true;
   }
-  $("#modelValue").textContent = hasModel ? modelLabel(model) : "选择模型";
+  $("#modelValue").textContent = hasModel ? modelLabel(model) : "Choose model";
   $("#modelBtn").disabled = !state.models.length;
   $("#modelBtn").classList.toggle("on", hasModel);
 
   var efforts = (model && Array.isArray(model.efforts)) ? model.efforts : [];
-  $("#effortValue").textContent = state.settings.effort ? effortLabel(state.settings.effort) : "默认";
+  $("#effortValue").textContent = state.settings.effort ? effortLabel(state.settings.effort) : "Default";
   $("#effortBtn").classList.toggle("on", Boolean(state.settings.effort));
   $("#effortBtn").disabled = !efforts.length;
 
@@ -816,7 +816,7 @@ function renderModelPop() {
   var box = $("#modelPop");
   while (box.firstChild) box.removeChild(box.firstChild);
   if (!state.models.length) {
-    box.appendChild(el("div", { class: "set-empty", text: "网关没有返回模型" }));
+    box.appendChild(el("div", { class: "set-empty", text: "The gateway returned no models" }));
     return;
   }
   state.models.forEach(function (m) {
@@ -825,7 +825,7 @@ function renderModelPop() {
     var item = el("button", { class: "pop-item" + (cur ? " sel" : ""), type: "button", role: "menuitem", title: m.id },
       modelLogo(modelBrandIcon(m.id, m.provider)),
       el("span", { class: "v", text: modelLabel(m) }),
-      el("span", { class: "n", text: [m.provider || "", m.reasoning ? "可思考" : ""].filter(Boolean).join(" · ") || m.id }),
+      el("span", { class: "n", text: [m.provider || "", m.reasoning ? "reasoning" : ""].filter(Boolean).join(" · ") || m.id }),
       cur ? el("span", { class: "check", text: "\u2713" }) : null
     );
     item.addEventListener("click", function () {
@@ -846,10 +846,10 @@ function renderEffortPop() {
   var model = currentModel();
   var efforts = (model && Array.isArray(model.efforts)) ? model.efforts : [];
   if (!efforts.length) {
-    box.appendChild(el("div", { class: "set-empty", text: "这个模型没有思考强度" }));
+    box.appendChild(el("div", { class: "set-empty", text: "This model has no reasoning levels" }));
     return;
   }
-  var options = [{ value: "", label: "默认" }].concat(efforts.map(function (name) {
+  var options = [{ value: "", label: "Default" }].concat(efforts.map(function (name) {
     return { value: name, label: effortLabel(name) };
   }));
   options.forEach(function (opt) {
@@ -962,7 +962,7 @@ function readAsDataURL(file) {
   return new Promise(function (resolve, reject) {
     var fr = new FileReader();
     fr.onload = function () { resolve(String(fr.result || "")); };
-    fr.onerror = function () { reject(fr.error || new Error("读取失败")); };
+    fr.onerror = function () { reject(fr.error || new Error("Failed to read file")); };
     fr.readAsDataURL(file);
   });
 }
@@ -982,7 +982,7 @@ function addFiles(files) {
     var type = guessType(file);
     var isImage = /^image\//.test(type);
     if (file.size > (isImage ? 24 : 8) * 1024 * 1024) {
-      toast((isImage ? "图片" : "文件") + "太大：" + (file.name || ""), true);
+      toast((isImage ? "Image" : "File") + " is too large: " + (file.name || ""), true);
       return null;
     }
     return readAsDataURL(file).then(function (data) {
@@ -1010,8 +1010,8 @@ function renderAttachments() {
     var chip = el("div", { class: "attach", title: f.name || "" });
     if (f.kind === "image") chip.appendChild(el("img", { src: f.data, alt: f.name || "" }));
     else chip.appendChild(el("span", { class: "ic", text: (String(f.name || "F").split(".").pop() || "F").slice(0, 3).toUpperCase() }));
-    chip.appendChild(el("span", { class: "nm", text: f.name || "文件" }));
-    var rm = el("button", { class: "rm", type: "button", title: "移除", "aria-label": "移除" });
+    chip.appendChild(el("span", { class: "nm", text: f.name || "file" }));
+    var rm = el("button", { class: "rm", type: "button", title: "Remove", "aria-label": "Remove" });
     rm.appendChild(el("span", { text: "\u00d7" }));
     rm.addEventListener("click", function () {
       state.attachments.splice(i, 1);
@@ -1137,7 +1137,7 @@ function syncWidthTo(from, v) {
   applyComposerWidth(n);
   $("#convWidth").value = String(n);
   $("#composerWidth").value = String(n);
-  $("#convWidthValue").textContent = n >= 100 ? "铺满" : n + "%";
+  $("#convWidthValue").textContent = n >= 100 ? "Full" : n + "%";
   $("#composerWidthValue").textContent = n + "%";
 }
 
@@ -1215,7 +1215,7 @@ function toggleSettings(open, persist) {
   var toggle = $("#settingsToggle");
   toggle.classList.toggle("on", show);
   toggle.setAttribute("aria-expanded", show ? "true" : "false");
-  toggle.title = show ? "收起设置栏" : "展开设置栏";
+  toggle.title = show ? "Collapse settings" : "Expand settings";
   toggle.setAttribute("aria-label", toggle.title);
   state.settings.settingsOpen = show;
   // 恢复上次状态时不要再写回去，否则会把用户刚改的值覆盖成旧的
@@ -1228,7 +1228,7 @@ function toggleSettings(open, persist) {
 function renderSettings() {
   $("#systemInput").value = state.settings.system || "";
   $("#convWidth").value = String(Math.round(Number(state.settings.convWidth) || 72));
-  $("#convWidthValue").textContent = (Number(state.settings.convWidth) || 72) >= 100 ? "铺满" : Math.round(Number(state.settings.convWidth) || 72) + "%";
+  $("#convWidthValue").textContent = (Number(state.settings.convWidth) || 72) >= 100 ? "Full" : Math.round(Number(state.settings.convWidth) || 72) + "%";
   $("#composerWidth").value = String(Math.round(Number(state.settings.composerWidth) || 70));
   $("#composerWidthValue").textContent = Math.round(Number(state.settings.composerWidth) || 70) + "%";
   $("#temperature").value = String(state.settings.temperature);
@@ -1252,7 +1252,7 @@ function renderSetList(sel, items, field, pick) {
   var box = $(sel);
   while (box.firstChild) box.removeChild(box.firstChild);
   if (!items.length) {
-    box.appendChild(el("div", { class: "set-empty", text: field === "mcp" ? "没有配置 MCP 服务器" : "没有可选项" }));
+    box.appendChild(el("div", { class: "set-empty", text: field === "mcp" ? "No MCP servers configured" : "Nothing available" }));
     return;
   }
   var selected = state.settings[field] || [];
@@ -1286,25 +1286,25 @@ function toggleItem(field, key) {
 
 function checkTools() {
   var status = $("#toolsStatus");
-  status.textContent = "检查中…";
+  status.textContent = "Checking…";
   status.className = "set-tools-status";
   $("#checkTools").disabled = true;
   api("api/mcp/tools").then(function (data) {
     var servers = (data && data.servers) || [];
-    if (!servers.length) { status.textContent = "没有启用的服务器"; return; }
+    if (!servers.length) { status.textContent = "No servers enabled"; return; }
     var ok = servers.filter(function (s) { return s.ok; });
     var bad = servers.filter(function (s) { return !s.ok; });
     if (bad.length) {
-      status.textContent = bad[0].name + " 连接失败";
+      status.textContent = bad[0].name + " failed to connect";
       status.className = "set-tools-status err";
       status.title = String(bad[0].error || "");
       return;
     }
     var total = ok.reduce(function (sum, s) { return sum + ((s.tools || []).length); }, 0);
-    status.textContent = ok.length + " 个服务器 · " + total + " 个工具";
+    status.textContent = ok.length + " servers · " + total + " tools";
     status.className = "set-tools-status ok";
   }).catch(function (err) {
-    status.textContent = "检查失败：" + err.message;
+    status.textContent = "Check failed: " + err.message;
     status.className = "set-tools-status err";
   }).then(function () { $("#checkTools").disabled = false; });
 }
@@ -1316,7 +1316,7 @@ function loadConversations() {
     state.conversations = (data && data.items) || [];
     renderSessions();
   }).catch(function (err) {
-    console.warn("读取对话列表失败", err);
+    console.warn("Failed to load conversations", err);
   });
 }
 
@@ -1325,24 +1325,24 @@ function renderSessions() {
   while (box.firstChild) box.removeChild(box.firstChild);
 
   var items = state.conversations.slice();
-  // 草稿（刚点"新对话"、还没发消息）排在最前，标题就叫"新对话"
+  // 草稿（刚点"New chat"、还没发消息）排在最前，标题就叫"New chat"
   if (state.draft) items.unshift(state.draft);
 
   if (!items.length) {
-    box.appendChild(el("div", { class: "sess-empty", text: "还没有保存的对话" }));
+    box.appendChild(el("div", { class: "sess-empty", text: "No saved conversations yet" }));
     return;
   }
 
   items.forEach(function (item) {
     if (item.id === DRAFT_ID) {
-      // 草稿：没写字时叫"新对话"，一发送就把刚输入的内容当标题（没有置顶和删除）
+      // 草稿：没写字时叫"New chat"，一发送就把刚输入的内容当标题（没有置顶和删除）
       var dbtn = el("button", {
         class: "sess" + (state.convId ? "" : " on"),
         type: "button",
-        title: item.title || "新对话"
+        title: item.title || "New chat"
       },
-        el("span", { class: "sess-title", text: item.title || "新对话" }),
-        el("span", { class: "sess-time", text: "刚刚" })
+        el("span", { class: "sess-title", text: item.title || "New chat" }),
+        el("span", { class: "sess-time", text: "just now" })
       );
       box.appendChild(dbtn);
       return;
@@ -1353,21 +1353,21 @@ function renderSessions() {
     var pinBtn = el("button", {
       class: "sess-act" + (pinned ? " pinned" : ""),
       type: "button",
-      title: pinned ? "取消置顶" : "置顶",
-      "aria-label": pinned ? "取消置顶" : "置顶"
+      title: pinned ? "Unpin" : "Pin",
+      "aria-label": pinned ? "Unpin" : "Pin"
     }, el("span", { text: pinned ? "\u2605" : "\u2606" }));
 
-    var delBtn = el("button", { class: "sess-act", type: "button", title: "删除", "aria-label": "删除" },
+    var delBtn = el("button", { class: "sess-act", type: "button", title: "Delete", "aria-label": "Delete" },
       el("span", { text: "\u00d7" }));
 
     // 重命名：铅笔图标。按钮里塞不下 input（button 不能嵌交互元素），
     // 编辑时把这个条目整体换成一个输入框，提交/取消再换回来。
-    var renameBtn = el("button", { class: "sess-act", type: "button", title: "重命名", "aria-label": "重命名" });
+    var renameBtn = el("button", { class: "sess-act", type: "button", title: "Rename", "aria-label": "Rename" });
     renameBtn.innerHTML = '<svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path d="M10.7 2.5a1.3 1.3 0 0 1 1.9 0l.9.9a1.3 1.3 0 0 1 0 1.9l-7.4 7.4-2.7.7.7-2.7z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
 
-    var btn = el("button", { class: "sess" + (on ? " on" : ""), type: "button", title: item.title || "对话" },
+    var btn = el("button", { class: "sess" + (on ? " on" : ""), type: "button", title: item.title || "Chat" },
       pinned ? el("span", { class: "sess-pin", text: "\u2605" }) : null,
-      el("span", { class: "sess-title", text: item.title || "未命名" }),
+      el("span", { class: "sess-title", text: item.title || "Untitled" }),
       el("span", { class: "sess-time", text: relTime(item.updated) }),
       el("span", { class: "sess-acts" }, pinBtn, renameBtn, delBtn)
     );
@@ -1382,7 +1382,7 @@ function renderSessions() {
     });
     renameBtn.addEventListener("click", function (ev) {
       ev.stopPropagation();
-      startRename(item.id, btn, item.title || "未命名");
+      startRename(item.id, btn, item.title || "Untitled");
     });
     btn.addEventListener("click", function () { openConversation(item.id); });
     box.appendChild(btn);
@@ -1398,13 +1398,13 @@ function togglePin(id, pin) {
   state.settings.pinned = pinned;
   api("api/settings", { method: "POST", body: { pinned: pinned } })
     .then(function () { return loadConversations(); })
-    .then(function () { toast(pin ? "已置顶" : "已取消置顶"); })
-    .catch(function (err) { toast("置顶失败：" + err.message, true); });
+    .then(function () { toast(pin ? "Pinned" : "Unpinned"); })
+    .catch(function (err) { toast("Failed to pin: " + err.message, true); });
 }
 
 /* 重命名：把整个条目换成一个输入框，回车/失焦保存，Esc 取消 */
 function startRename(id, rowEl, oldTitle) {
-  var input = el("input", { class: "sess-rename", type: "text", "aria-label": "重命名对话" });
+  var input = el("input", { class: "sess-rename", type: "text", "aria-label": "Rename conversation" });
   input.value = oldTitle || "";
   rowEl.parentNode.insertBefore(input, rowEl.nextSibling);
   rowEl.style.display = "none";
@@ -1424,7 +1424,7 @@ function startRename(id, rowEl, oldTitle) {
     if (id === state.convId) state.title = val;
     api("api/conversations/" + encodeURIComponent(id), { method: "PATCH", body: { title: val } })
       .then(function () { return loadConversations(); })
-      .catch(function (err) { toast("重命名失败：" + err.message, true); });
+      .catch(function (err) { toast("Rename failed: " + err.message, true); });
   }
 
   input.addEventListener("keydown", function (e) {
@@ -1437,7 +1437,7 @@ function startRename(id, rowEl, oldTitle) {
 
 /* 删除：点了就删（不弹确认），删掉正在看的那条就回到空态 */
 function askDelete(id, title) {
-  var name = String(title || "这条对话");
+  var name = String(title || "this conversation");
   {
     api("api/conversations/" + encodeURIComponent(id), { method: "DELETE" }).then(function () {
       // 置顶列表里也把它去掉，免得留下悬空的 id
@@ -1446,16 +1446,16 @@ function askDelete(id, title) {
       api("api/settings", { method: "POST", body: { pinned: pinned } }).catch(function () {});
       if (state.convId === id) {
         state.convId = null;
-        state.title = "新对话";
+        state.title = "New chat";
         state.messages = [];
         renderMessages();
         renderSessions();
       } else {
         loadConversations();
       }
-      toast("已删除「" + name.slice(0, 20) + "」");
+      toast("Deleted \"" + name.slice(0, 20) + "\"");
     }).catch(function (err) {
-      toast("删除失败：" + err.message, true);
+      toast("Delete failed: " + err.message, true);
     });
   }
 }
@@ -1468,18 +1468,18 @@ function setSidebar(open) {
 }
 
 function openConversation(id) {
-  if (state.busy) { toast("正在生成，先停止再切换对话", true); return; }
-  dropBlankDraft(); // 切换到别的对话时，空着的"新对话"不该留在列表里
+  if (state.busy) { toast("Still generating — stop it before switching conversations", true); return; }
+  dropBlankDraft(); // 切换到别的对话时，空着的"New chat"不该留在列表里
   api("api/conversations/" + encodeURIComponent(id)).then(function (conv) {
     if (!conv) return;
     state.convId = conv.id;
-    state.title = conv.title || "新对话";
+    state.title = conv.title || "New chat";
     state.messages = (conv.messages || []).map(normalizeMessage);
     renderMessages();
     renderSessions();
     scrollBottom(true);
   }).catch(function (err) {
-    toast("打开对话失败：" + err.message, true);
+    toast("Failed to open conversation: " + err.message, true);
   });
 }
 
@@ -1536,7 +1536,7 @@ function persistConversation() {
     state.draft = null; // 已经是真对话了，草稿退场
     return loadConversations();
   }).catch(function (err) {
-    toast("对话保存失败：" + err.message, true);
+    toast("Failed to save conversation: " + err.message, true);
   });
 }
 
@@ -1681,14 +1681,14 @@ function showLatestForage(refs) {
   for (var i = 0; i < all.length; i++) all[i].hidden = true;
   if (!refs || !refs.msg) return;
   var m = refs.msg;
-  if (m.error) paintTurnForage(refs, "fail", "Magpie没有找到食物", null);
-  else if (m.forageMs || m.ms) paintTurnForage(refs, "done", "Magpie找到了食物！", m.forageMs || m.ms);
+  if (m.error) paintTurnForage(refs, "fail", "Magpie found no food", null);
+  else if (m.forageMs || m.ms) paintTurnForage(refs, "done", "Magpie found food!", m.forageMs || m.ms);
 }
 
 function emptyState() {
   return el("div", { class: "empty-state" },
-    el("b", { text: "开始一段对话" }),
-    el("p", { text: "模型和思考强度在输入框右下角；历史对话在左侧，可以收起。" })
+    el("b", { text: "Start a conversation" }),
+    el("p", { text: "Pick the model and reasoning effort at the composer's bottom right; past conversations live on the left and can be collapsed." })
   );
 }
 
@@ -1700,7 +1700,7 @@ function turnLabelFor(msg) {
     return hit ? modelLabel(hit) : String(msg.model).split("/").pop();
   }
   var cur = currentModel();
-  return cur ? modelLabel(cur) : "助手";
+  return cur ? modelLabel(cur) : "Assistant";
 }
 
 function modelIconFor(msg) {
@@ -1767,12 +1767,12 @@ function mediaBlock(files, opts) {
   var wrap = el("div", { class: "msg-media" });
   list.forEach(function (f) {
     if (f.kind === "image") {
-      var img = el("img", { src: f.data, alt: f.name || "图片", title: f.name || "" });
+      var img = el("img", { src: f.data, alt: f.name || "image", title: f.name || "" });
       img.addEventListener("click", function () { lightbox(f.data, f.name); });
       wrap.appendChild(img);
     } else {
       wrap.appendChild(el("span", { class: "msg-file", title: f.name || "" },
-        el("span", { class: "nm", text: f.name || "文件" }),
+        el("span", { class: "nm", text: f.name || "file" }),
         el("span", { class: "hint", text: f.size ? fmtBytes(f.size) : "" })
       ));
     }
@@ -1789,7 +1789,7 @@ function fmtBytes(n) {
 
 function lightbox(src, name) {
   var box = el("div", { class: "lightbox", role: "dialog", "aria-modal": "true" },
-    el("img", { src: src, alt: name || "图片" }));
+    el("img", { src: src, alt: name || "image" }));
   box.addEventListener("click", function () { box.remove(); });
   document.addEventListener("keydown", function onKey(e) {
     if (e.key === "Escape") { box.remove(); document.removeEventListener("keydown", onKey); }
@@ -1829,7 +1829,7 @@ function buildTurn(msg, animate) {
   }
 
   var think = el("details", { class: "think" },
-    el("summary", null, el("span", { class: "caret", text: "\u25B6" }), el("span", { text: "思考过程" })),
+    el("summary", null, el("span", { class: "caret", text: "\u25B6" }), el("span", { text: "Reasoning" })),
     el("div", { class: "think-body" })
   );
   think.hidden = !msg.reasoning || state.settings.showReasoning === false;
@@ -1860,13 +1860,13 @@ function buildTurn(msg, animate) {
   if (msg.error) { err.textContent = msg.error; err.hidden = false; }
   root.appendChild(err);
 
-  var copy = el("button", { class: "mini", type: "button", text: "复制" });
+  var copy = el("button", { class: "mini", type: "button", text: "Copy" });
   copy.addEventListener("click", function () { copyText(msg.content || ""); });
   var actions = el("div", { class: "turn-actions" }, copy);
   actions.hidden = !msg.content;
   root.appendChild(actions);
 
-  // 这一轮的模型状态，压在这一侧消息的最底下（就是"复制"下面那一行）
+  // 这一轮的模型状态，压在这一侧消息的最底下（就是"Copy"下面那一行）
   var forage = el("div", { class: "turn-forage", hidden: true });
   root.appendChild(forage);
 
@@ -1903,25 +1903,25 @@ function updateLabel(refs) {
 function updateMeta(refs) {
   var msg = refs.msg;
   var parts = [];
-  if (msg.stopped) parts.push("已停止");
+  if (msg.stopped) parts.push("Stopped");
   if (msg.ms) parts.push(fmtTime(msg.ms));
   if (msg.usage && (msg.usage.total_tokens || msg.usage.prompt_tokens || msg.usage.completion_tokens)) {
     parts.push(fmtNum(msg.usage.prompt_tokens) + " → " + fmtNum(msg.usage.completion_tokens) + " tokens");
   }
   var calls = (msg.toolCalls || []).length;
-  if (calls) parts.push(calls + " 次工具");
+  if (calls) parts.push(calls + " tool calls");
   refs.meta.textContent = parts.join(" · ");
   refs.actions.hidden = !msg.content;
   updateLabel(refs);
 }
 
 function makeTalk(call) {
-  var stateEl = el("span", { class: "talk-state", text: "调用中…" });
+  var stateEl = el("span", { class: "talk-state", text: "Calling…" });
   var body = el("div", { class: "talk-body" });
   var root = el("details", { class: "talk" },
     el("summary", null,
       el("span", { class: "caret", text: "\u25B6" }),
-      el("span", { class: "talk-name", text: call.name || "工具" }),
+      el("span", { class: "talk-name", text: call.name || "tool" }),
       stateEl
     ),
     body
@@ -1929,14 +1929,14 @@ function makeTalk(call) {
   function renderBody() {
     while (body.firstChild) body.removeChild(body.firstChild);
     if (call.args !== undefined && call.args !== null && call.args !== "") {
-      body.appendChild(el("div", { class: "talk-k", text: "参数" }));
+      body.appendChild(el("div", { class: "talk-k", text: "Arguments" }));
       body.appendChild(el("pre", { text: prettyArgs(call.args) }));
     }
     if (call.result) {
-      body.appendChild(el("div", { class: "talk-k", text: call.isError ? "错误" : "结果" }));
+      body.appendChild(el("div", { class: "talk-k", text: call.isError ? "Error" : "Result" }));
       body.appendChild(el("pre", { text: String(call.result) }));
     }
-    if (!body.firstChild) body.appendChild(el("div", { class: "talk-k", text: "等待结果…" }));
+    if (!body.firstChild) body.appendChild(el("div", { class: "talk-k", text: "Waiting for result…" }));
   }
   renderBody();
   root.querySelector(".caret");
@@ -1946,7 +1946,7 @@ function makeTalk(call) {
     call: call,
     renderBody: renderBody,
     done: function () {
-      stateEl.textContent = call.isError ? "失败" : "完成";
+      stateEl.textContent = call.isError ? "Failed" : "Done";
       stateEl.className = "talk-state " + (call.isError ? "err" : "ok");
       renderBody();
       if (call.isError) root.open = true;
@@ -1974,15 +1974,15 @@ function copyText(text) {
   }
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(function () {
-      toast("已复制", false);
+      toast("Copied", false);
     }).catch(function () {
       var ok = fallback();
-      toast(ok ? "已复制" : "复制失败，请手动选择文本", !ok);
+      toast(ok ? "Copied" : "Copy failed — select the text manually", !ok);
     });
     return;
   }
   var done = fallback();
-  toast(done ? "已复制" : "复制失败，请手动选择文本", !done);
+  toast(done ? "Copied" : "Copy failed — select the text manually", !done);
 }
 
 /* ================= 流式调度 ================= */
@@ -2106,8 +2106,8 @@ function updateSend() {
   var input = $("#input");
   $("#app").classList.toggle("busy", state.busy);
   btn.disabled = state.busy ? false : (!input.value.trim() && !(state.attachments || []).length);
-  btn.setAttribute("aria-label", state.busy ? "停止生成" : "发送");
-  input.title = state.busy ? "生成中…（Esc 停止）" : "Enter 发送 · Shift+Enter 换行";
+  btn.setAttribute("aria-label", state.busy ? "Stop generating" : "Send");
+  input.title = state.busy ? "Generating… (Esc to stop)" : "Enter to send · Shift+Enter for a new line";
 }
 
 function send() {
@@ -2115,7 +2115,7 @@ function send() {
   var input = $("#input");
   var text = input.value.trim();
   if (!text && !(state.attachments || []).length) return;
-  if (!state.settings.model) { toast("先选一个模型", true); return; }
+  if (!state.settings.model) { toast("Pick a model first", true); return; }
 
   var files = (state.attachments || []).map(function (f) {
     return { name: f.name, type: f.type, kind: f.kind, size: f.size, data: f.data };
@@ -2133,7 +2133,7 @@ function send() {
   };
   state.messages.push(userMsg, asstMsg);
 
-  if (!state.convId && state.title === "新对话") {
+  if (!state.convId && state.title === "New chat") {
     state.title = text.replace(/\s+/g, " ").slice(0, 30);
   }
   // 草稿发了第一条消息：先把列表里那条的标题换成刚输入的内容（不用等服务器），
@@ -2204,7 +2204,7 @@ function send() {
         asstMsg.stopped = true;
         if (!asstMsg.ms) asstMsg.ms = Date.now() - started;
       } else {
-        asstMsg.error = "请求出错：" + (err && err.message ? err.message : String(err));
+        asstMsg.error = "Request error: " + (err && err.message ? err.message : String(err));
         refs.err.textContent = asstMsg.error;
         refs.err.hidden = false;
       }
@@ -2254,7 +2254,7 @@ function handleEvent(evt, refs) {
       updateMeta(refs);
       break;
     case "error":
-      msg.error = evt.message || "未知错误";
+      msg.error = evt.message || "Unknown error";
       refs.err.textContent = msg.error;
       refs.err.hidden = false;
       break;
@@ -2277,7 +2277,7 @@ function handleTool(evt, refs) {
     return;
   }
   if (evt.phase === "error") {
-    var failed = { id: uid("tool"), name: evt.name || "MCP", args: "", result: evt.result || "连接失败", isError: true };
+    var failed = { id: uid("tool"), name: evt.name || "MCP", args: "", result: evt.result || "connection failed", isError: true };
     msg.toolCalls.push(failed);
     var card0 = makeTalk(failed);
     card0.done();
@@ -2287,7 +2287,7 @@ function handleTool(evt, refs) {
     return;
   }
   if (evt.phase === "call") {
-    var call = { id: evt.id || uid("call"), name: evt.name || "工具", args: evt.args || {}, result: "", isError: false };
+    var call = { id: evt.id || uid("call"), name: evt.name || "tool", args: evt.args || {}, result: "", isError: false };
     msg.toolCalls.push(call);
     var card = makeTalk(call);
     refs.cards[call.id] = card;
@@ -2357,7 +2357,7 @@ function forageBegin(refs) {
   }
   forage.startAt = Date.now();
   forage.refs = refs;
-  paintTurnForage(refs, "busy", "Magpie正在觅食ing…", 0);
+  paintTurnForage(refs, "busy", "Magpie is foraging…", 0);
   forage.tick = setInterval(function () {
     var box = forage.refs && forage.refs.forage;
     if (!box) return;
@@ -2377,10 +2377,10 @@ function forageEnd(refs, ok, stopped) {
     return;
   }
   if (ok) {
-    paintTurnForage(refs, "done", "Magpie找到了食物！", elapsed);
+    paintTurnForage(refs, "done", "Magpie found food!", elapsed);
     if (refs.msg) refs.msg.forageMs = elapsed; // 重新打开这段对话时还能显示
   } else {
-    paintTurnForage(refs, "fail", "Magpie没有找到食物", null);
+    paintTurnForage(refs, "fail", "Magpie found no food", null);
   }
 }
 
@@ -2429,7 +2429,7 @@ function stop() {
   if (state.abort) {
     try { state.abort.abort(); } catch (e) { /* 已结束 */ }
   }
-  toast("已停止生成", false);
+  toast("Stopped generating", false);
 }
 
 /* ================= 事件绑定 ================= */
@@ -2440,12 +2440,12 @@ function isBlankDraft() {
 }
 
 function newChat() {
-  if (state.busy) { toast("正在生成，先停止再新建对话", true); return; }
-  // 已经在一个空白的新对话里了：再点"新对话"就保持原样，别叠出第二个
+  if (state.busy) { toast("Still generating — stop it before starting a new chat", true); return; }
+  // 已经在一个空白的新对话里了：再点"New chat"就保持原样，别叠出第二个
   if (isBlankDraft()) { $("#input").focus(); return; }
-  state.draft = { id: DRAFT_ID, title: "新对话", updated: Date.now() };
+  state.draft = { id: DRAFT_ID, title: "New chat", updated: Date.now() };
   state.convId = null;
-  state.title = "新对话";
+  state.title = "New chat";
   state.messages = [];
   renderMessages();
   renderSessions();
@@ -2522,7 +2522,7 @@ function bindUI() {
     var v = Number(e.target.value);
     state.settings.convWidth = v;
     applyConvWidth(v);
-    $("#convWidthValue").textContent = v >= 100 ? "铺满" : v + "%";
+    $("#convWidthValue").textContent = v >= 100 ? "Full" : v + "%";
     if (state.settings.syncWidth) syncWidthTo("conv", v);
   });
   $("#convWidth").addEventListener("change", function (e) {
@@ -2554,7 +2554,7 @@ function bindUI() {
       applyComposerWidth(v);
       $("#convWidth").value = String(v);
       $("#composerWidth").value = String(v);
-      $("#convWidthValue").textContent = v >= 100 ? "铺满" : v + "%";
+      $("#convWidthValue").textContent = v >= 100 ? "Full" : v + "%";
       $("#composerWidthValue").textContent = v + "%";
       patchSettings({ syncWidth: true, convWidth: v, composerWidth: v });
     } else {
@@ -2611,8 +2611,8 @@ function boot() {
     renderPills();
     renderSettings();
     $("#version").textContent = "v" + (data.version || "0.1.0");
-    if (data.error) toast("网关异常：" + data.error, true);
-    else if (!state.models.length) toast("网关没有返回模型，检查 magpie 是否在运行", true);
+    if (data.error) toast("Gateway error: " + data.error, true);
+    else if (!state.models.length) toast("The gateway returned no models — check that magpie is running", true);
     return loadConversations();
   }).catch(function (err) {
     // 界面先画出来了，只是数据还没到 —— 服务可能还在起（宿主刚被拉起、
@@ -2635,14 +2635,14 @@ function bootRetry(err) {
       empty.appendChild(said);
     }
     said.textContent = bootTries < 3
-      ? "正在连接对话服务…"
-      : "正在连接对话服务…（第 " + bootTries + " 次）";
+      ? "Connecting to the chat service…"
+      : "Connecting to the chat service… (attempt " + bootTries + ")";
   }
   // 一直等到服务起来为止。插件宿主可能要排队加载很多插件（有人装了几十个），
   // 轮到我们可能是一两分钟后 —— 页面不能十几秒就放弃，那样用户只能对着错误页。
   // 90 秒后才开始给"看起来卡住了"的提示，但不停止重试。
   if (bootTries === 90) {
-    toast("对话服务起得比较慢，还在等…（宿主可能正被其他插件占用）", false);
+    toast("The chat service is taking a while to start — still waiting… (the host may be busy loading other plugins)", false);
   }
   setTimeout(function () { boot(); }, 800);
 }
